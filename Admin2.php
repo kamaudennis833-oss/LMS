@@ -277,9 +277,9 @@ $courses = mysqli_query($conn,"
     ORDER BY c.id DESC
 ");
 
-/* =========================
+/* ===
    NOTES
-========================= */
+=== */
 
 $teacher_id = 1;
 $user_id = 1;
@@ -542,25 +542,25 @@ SELECT AVG(score) avg_score
 FROM quiz_attempts")
 )['avg_score'] ?? 0;
 
-/* =========================
+/* ===
    SINGLE APPROVE
-========================= */
+=== */
 if(isset($_GET['approve'])){
     $id = intval($_GET['approve']);
     $conn->query("UPDATE enrollments SET status='approved' WHERE id=$id");
 }
 
-/* =========================
+/* ===
    SINGLE REJECT
-========================= */
+=== */
 if(isset($_GET['reject'])){
     $id = intval($_GET['reject']);
     $conn->query("UPDATE enrollments SET status='rejected' WHERE id=$id");
 }
 
-/* =========================
+/* ===
    BULK ACTIONS (FIXED)
-========================= */
+=== */
 if($_SERVER['REQUEST_METHOD'] === 'POST'){
 
     /* SAVE ALL (APPROVE ALL) */
@@ -587,9 +587,9 @@ if($_SERVER['REQUEST_METHOD'] === 'POST'){
     }
 }
 
-/* =========================
+/* ===
    FETCH ENROLLMENTS
-========================= */
+=== */
 $enrollments = $conn->query("
 SELECT 
     e.id,
@@ -733,9 +733,9 @@ $payments = mysqli_query($conn,
    }
 }
 
-/* =========================
+/* ===
   DELETE ANNOUNCEMENT
-========================= */
+=== */
 if (isset($_GET['delete'])) {
 
    $id = intval($_GET['delete']);
@@ -751,9 +751,9 @@ if (isset($_GET['delete'])) {
 }
 
 
-/* =========================
+/* ===
   COURSES (ASSIGNED TO TEACHER)
-========================= */
+=== */
 $courses = $conn->query("
    SELECT c.id, c.title
    FROM courses c
@@ -761,9 +761,9 @@ $courses = $conn->query("
    WHERE ct.teacher_id = $teacher_id
 ");
 
-/* =========================
+/* ===
   ANNOUNCEMENTS LIST
-========================= */
+=== */
 $announcements = $conn->query("
    SELECT a.*, c.title AS course
    FROM announcements a
@@ -783,25 +783,25 @@ include "db.php"; // make sure DB is included
 $message = "";
 $messageType = "";
 
-/* =========================
+/* ===
    CSRF INIT (ADD THIS)
-========================= */
+=== */
 if (empty($_SESSION['csrf_token'])) {
     $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
 }
 
 if (isset($_POST['add_teacher'])) {
 
-    /* =========================
+    /* ===
        CSRF CHECK (ADDED ONLY)
-    ========================= */
+    === */
     if (!isset($_POST['csrf_token']) || $_POST['csrf_token'] !== $_SESSION['csrf_token']) {
         die("Invalid CSRF token. Request blocked.");
     }
 
-    // =========================
+    // ===
     // INPUTS
-    // =========================
+    // ===
     $full_name = trim($_POST['full_name']);
     $email = strtolower(trim($_POST['email']));
     $phone = trim($_POST['phone'] ?? '');
@@ -812,17 +812,17 @@ if (isset($_POST['add_teacher'])) {
     $qualification = trim($_POST['qualification'] ?? '');
     $experience_years = (int)($_POST['experience_years'] ?? 0);
 
-    // =========================
+    // ===
     // VALIDATION
-    // =========================
+    // ===
     if (empty($full_name) || empty($email) || empty($password)) {
         $message = "Full name, email and password are required!";
         $messageType = "error";
     } else {
 
-        // =========================
+        // ===
         // CHECK DUPLICATE EMAIL
-        // =========================
+        // ===
         $check = $conn->prepare("SELECT id FROM pending_teachers WHERE email=?");
         $check->bind_param("s", $email);
         $check->execute();
@@ -835,9 +835,9 @@ if (isset($_POST['add_teacher'])) {
 
         } else {
 
-            // =========================
+            // ===
             // GET ROLE ID
-            // =========================
+            // ===
             $role_name = "teacher";
             $role_stmt = $conn->prepare("SELECT id FROM roles WHERE role_name=?");
             $role_stmt->bind_param("s", $role_name);
@@ -854,20 +854,20 @@ if (isset($_POST['add_teacher'])) {
 
                 $role_id = $role_data['id'];
 
-                // =========================
+                // ===
                 // OTP
-                // =========================
+                // ===
                 $otp = rand(100000, 999999);
                 $expiry = date("Y-m-d H:i:s", strtotime("+10 minutes"));
 
-                // =========================
+                // ===
                 // HASH PASSWORD
-                // =========================
+                // ===
                 $hashedPassword = password_hash($password, PASSWORD_DEFAULT);
 
-                // =========================
+                // ===
                 // INSERT TEACHER
-                // =========================
+                // ===
                 $stmt = $conn->prepare("
                     INSERT INTO pending_teachers
                     (
@@ -917,9 +917,9 @@ if (isset($_POST['add_teacher'])) {
     }
 }
 
-/* =========================
+/* ===
    PAYMENT STATUS COUNTS
-========================= */
+=== */
 
 $successful_payments = 0;
 $pending_payments = 0;
@@ -947,9 +947,9 @@ while($row = mysqli_fetch_assoc($result)){
 }
 
 
-/* =========================
+/* ===
    REVENUE GRAPH DATA
-========================= */
+=== */
 
 $revenue_labels = [];
 $revenue_values = [];
@@ -974,9 +974,9 @@ if($revenue_query){
 }
 
 
-/* =========================
+/* ===
    STUDENT GROWTH DATA
-========================= */
+=== */
 
 $student_labels = [];
 $student_values = [];
@@ -1005,9 +1005,9 @@ if($student_query){
 }
 
 
-/* =========================
+/* ===
    ENROLLMENT TREND DATA
-========================= */
+=== */
 
 $enrollment_labels = [];
 $enrollment_values = [];
@@ -1031,9 +1031,9 @@ if($enrollment_query){
 }
 
 
-/* =========================
+/* ===
    FALLBACK DATA
-========================= */
+=== */
 
 if(empty($revenue_labels)){
     $revenue_labels = ['No Data'];
@@ -2379,7 +2379,7 @@ a{color:red;}
 
 <div class="container">
 
-<!-- ================= UPLOAD FORM ================= -->
+<!-- === UPLOAD FORM === -->
 
 <h3 ><?= $editVideo ? "✏️ Edit Video" : "⬆️ Upload Video" ?></h3>
 
@@ -2428,7 +2428,7 @@ while ($c = $courses->fetch_assoc()) {
 </form>
 
 <hr>
-<!-- ================= VIDEO LIST ================= -->
+<!-- === VIDEO LIST === -->
 
 <table>
 <tr>
@@ -3400,7 +3400,7 @@ Reject
             margin-bottom:15px;
         }
 
-        /* ===== TABLE ===== */
+        /* === TABLE === */
         table{
             width:100%;
             border-collapse:collapse;
@@ -3428,7 +3428,7 @@ Reject
             background:#f9f9f9;
         }
 
-        /* ===== STATUS COLORS ===== */
+        /* === STATUS COLORS === */
         .status{
             font-weight:bold;
         }
@@ -3438,7 +3438,7 @@ Reject
         .resolved{ color:#4caf50; }
         .closed{ color:#555; }
 
-        /* ===== FORM INSIDE TABLE ===== */
+        /* === FORM INSIDE TABLE === */
         select{
             padding:6px;
             border:1px solid #ccc;
@@ -3458,7 +3458,7 @@ Reject
             background:#0056b3;
         }
 
-        /* ===== TITLE BAR ===== */
+        /* === TITLE BAR === */
         .title-bar{
             background:#416eb5;
             text-align:center;
@@ -4370,9 +4370,9 @@ if(e.target === resetModal){
 }
 };
 
-/* =========================
+/* ===
    REVENUE GRAPH
-========================= */
+=== */
 
 new Chart(document.getElementById('revenueChart'), {
     type: 'line',
@@ -4392,9 +4392,9 @@ new Chart(document.getElementById('revenueChart'), {
 });
 
 
-/* =========================
+/* ===
    STUDENT GROWTH
-========================= */
+=== */
 
 new Chart(document.getElementById('studentChart'), {
     type: 'line',
@@ -4414,9 +4414,9 @@ new Chart(document.getElementById('studentChart'), {
 });
 
 
-/* =========================
+/* ===
    ENROLLMENT TRENDS
-========================= */
+=== */
 
 new Chart(document.getElementById('enrollmentChart'), {
     type: 'bar',
@@ -4435,9 +4435,9 @@ new Chart(document.getElementById('enrollmentChart'), {
 });
 
 
-/* =========================
+/* ===
    PAYMENT STATUS PIE
-========================= */
+=== */
 
 new Chart(document.getElementById('paymentChart'), {
     type: 'pie',
@@ -4458,9 +4458,9 @@ new Chart(document.getElementById('paymentChart'), {
 });
 
 
-/* =========================
+/* ===
 SECTION FOR STUDENT POP OUT
-========================= */
+=== */
 
 function studentAction(select, studentId){
 

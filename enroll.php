@@ -2,9 +2,9 @@
 session_start();
 include "db.php";
 
-/* =========================
+/* ===
    LOGIN CHECK
-========================= */
+=== */
 if (!isset($_SESSION['user_id'])) {
     header("Location: login.php");
     exit;
@@ -12,9 +12,9 @@ if (!isset($_SESSION['user_id'])) {
 
 $user_id = (int)$_SESSION['user_id'];
 
-/* =========================
+/* ===
    COURSE ID
-========================= */
+=== */
 $course_id = isset($_GET['course_id'])
     ? (int)$_GET['course_id']
     : 0;
@@ -23,9 +23,9 @@ if ($course_id <= 0) {
     die("Invalid course.");
 }
 
-/* =========================
+/* ===
    GET COURSE
-========================= */
+=== */
 $stmt = $conn->prepare("
     SELECT *
     FROM courses
@@ -42,9 +42,9 @@ if (!$course) {
     die("Course not found.");
 }
 
-/* =========================
+/* ===
    CHECK USER EXISTS
-========================= */
+=== */
 $stmt = $conn->prepare("
     SELECT id
     FROM users
@@ -59,9 +59,9 @@ if ($stmt->get_result()->num_rows === 0) {
     die("User account not found.");
 }
 
-/* =========================
+/* ===
    CHECK ALREADY ENROLLED
-========================= */
+=== */
 $stmt = $conn->prepare("
     SELECT id, status
     FROM enrollments
@@ -86,9 +86,9 @@ if ($existingEnrollment) {
     exit;
 }
 
-/* =========================
+/* ===
    FREE COURSE
-========================= */
+=== */
 if ((float)$course['price'] <= 0) {
 
     $conn->begin_transaction();
@@ -191,7 +191,7 @@ if (isset($_POST['pay'])) {
         die("Phone number required.");
     }
 
-    /* ===== MPESA CONFIG ===== */
+    /* === MPESA CONFIG === */
     $consumerKey = $_ENV['MPESA_CONSUMER_KEY'];
     $consumerSecret =$_ENV['MPESA_CONSUMER_SECRET'];
     $BusinessShortCode =$_ENV['MPESA_BUSINESS_SHORTCODE'];

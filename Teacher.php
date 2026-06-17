@@ -1,20 +1,14 @@
 <?php
 session_start();
 include "db.php";
-
-/* =========================
-   CHECK LOGIN
-========================= */
 if (!isset($_SESSION['user_id'])) {
     header("Location: login.php");
     exit;
 }
-
 $user_id = (int)$_SESSION['user_id'];
-
-/* =========================
+/* ==
    GET TEACHER INFO
-========================= */
+== */
 $stmt = $conn->prepare("
     SELECT t.*, u.full_name, u.email
     FROM teachers t
@@ -22,25 +16,16 @@ $stmt = $conn->prepare("
     WHERE t.user_id = ?
     LIMIT 1
 ");
-
 $stmt->bind_param("i", $user_id);
 $stmt->execute();
-
 $teacherInfo = $stmt->get_result()->fetch_assoc();
-
 if (!$teacherInfo) {
     die("Access denied: Not a teacher account");
 }
-
-/*
-IMPORTANT:
-course_teachers.teacher_id stores users.id
-*/
 $teacher_id = $user_id;
-
-/* =========================
+/* ==
    COURSES (ONLY ONCE - FIXED)
-========================= */
+== */
 $stmtallCourses = $conn->prepare("
     SELECT
         c.id,
@@ -68,14 +53,12 @@ $stmtallCourses = $conn->prepare("
       AND ct.status = 'active'
     ORDER BY c.created_at DESC
 ");
-
 $stmtallCourses->bind_param("i", $teacher_id);
 $stmtallCourses->execute();
 $allcourses = $stmtallCourses->get_result();
-
-/* =========================
+/* ==
    TOTAL COURSES
-========================= */
+== */
 $stmt = $conn->prepare("
     SELECT COUNT(DISTINCT course_id) AS total
     FROM course_teachers
@@ -85,10 +68,9 @@ $stmt = $conn->prepare("
 $stmt->bind_param("i", $teacher_id);
 $stmt->execute();
 $courses_count = $stmt->get_result()->fetch_assoc()['total'] ?? 0;
-
-/* =========================
+/* ==
    TOTAL STUDENTS
-========================= */
+== */
 $stmt = $conn->prepare("
     SELECT COUNT(DISTINCT e.user_id) AS total
     FROM enrollments e
@@ -100,10 +82,9 @@ $stmt = $conn->prepare("
 $stmt->bind_param("i", $teacher_id);
 $stmt->execute();
 $students_count = $stmt->get_result()->fetch_assoc()['total'] ?? 0;
-
-/* =========================
+/* ==
    NOTES COUNT
-========================= */
+== */
 $stmt = $conn->prepare("
     SELECT COUNT(*) AS total
     FROM course_contents cc
@@ -116,10 +97,9 @@ $stmt = $conn->prepare("
 $stmt->bind_param("i", $teacher_id);
 $stmt->execute();
 $notes_count = $stmt->get_result()->fetch_assoc()['total'] ?? 0;
-
-/* =========================
+/* ==
    VIDEOS COUNT
-========================= */
+== */
 $stmt = $conn->prepare("
     SELECT COUNT(*) AS total
     FROM course_contents cc
@@ -132,10 +112,9 @@ $stmt = $conn->prepare("
 $stmt->bind_param("i", $teacher_id);
 $stmt->execute();
 $videos_count = $stmt->get_result()->fetch_assoc()['total'] ?? 0;
-
-/* =========================
+/* ==
    QUIZZES COUNT
-========================= */
+== */
 $stmt = $conn->prepare("
     SELECT COUNT(*) AS total
     FROM quizzes q
@@ -147,10 +126,9 @@ $stmt = $conn->prepare("
 $stmt->bind_param("i", $teacher_id);
 $stmt->execute();
 $quiz_count = $stmt->get_result()->fetch_assoc()['total'] ?? 0;
-
-/* =========================
+/* ==
    ACTIVITIES (FIXED)
-========================= */
+== */
 $stmt = $conn->prepare("
     SELECT message, created_at
     FROM activities
@@ -159,17 +137,14 @@ $stmt = $conn->prepare("
 ");
 $stmt->execute();
 $activities = $stmt->get_result();
-
-/* =========================
+/* ==
    UPDATE COURSE
-========================= */
+== */
 if (isset($_POST['update_course'])) {
-
     $course_id = (int)$_POST['id'];
     $title = trim($_POST['title']);
     $description = trim($_POST['description']);
     $price = (float)$_POST['price'];
-
     $stmt = $conn->prepare("
         UPDATE courses c
         INNER JOIN course_teachers ct
@@ -179,7 +154,6 @@ if (isset($_POST['update_course'])) {
           AND ct.teacher_id = ?
           AND ct.status = 'active'
     ");
-
     $stmt->bind_param(
         "ssdii",
         $title,
@@ -188,67 +162,49 @@ if (isset($_POST['update_course'])) {
         $course_id,
         $teacher_id
     );
-
     $stmt->execute();
-
     echo "<script>alert('Course Updated');</script>";
 }
-
-/* =========================
-   DELETE COURSE (FIXED - GET)
-========================= */
+/* ==
+   DELETE COURSE 
+== */
 if (isset($_GET['delete_course'])) {
-
     $course_id = (int)$_GET['delete_course'];
-
     $stmt = $conn->prepare("
         DELETE FROM course_teachers
         WHERE course_id = ?
           AND teacher_id = ?
     ");
-
     $stmt->bind_param("ii", $course_id, $teacher_id);
     $stmt->execute();
-
     echo "<script>alert('Course Removed');</script>";
 }
-
-/* =========================
+/* ==
    UPLOAD DIRECTORIES (FIXED)
-========================= */
+== */
 $video_dir = "uploads/videos/";
 $note_dir  = "uploads/notes/";
-
 if (!file_exists($video_dir)) mkdir($video_dir, 0777, true);
 if (!file_exists($note_dir)) mkdir($note_dir, 0777, true);
-
-
-/* =====================================================
+/* ==
    UPLOAD VIDEO
-===================================================== */
+== */
 if (isset($_POST['upload_video'])) {
-
     $course_id = (int)$_POST['course_id'];
     $title = trim($_POST['title']);
     $access = $_POST['access_type'];
-
     $file_path = "";
-
     if (!empty($_FILES['video']['name'])) {
-
         $file_name = time() . "_" . basename($_FILES['video']['name']);
         $target = $video_dir . $file_name;
-
         move_uploaded_file($_FILES['video']['tmp_name'], $target);
         $file_path = $target;
     }
-
     $stmt = $conn->prepare("
         INSERT INTO course_videos
         (course_id, title, video_path, access_type, uploaded_by)
         VALUES (?, ?, ?, ?, ?)
     ");
-
     $stmt->bind_param(
         "isssi",
         $course_id,
@@ -257,18 +213,13 @@ if (isset($_POST['upload_video'])) {
         $access,
         $teacher_id
     );
-
     $stmt->execute();
 }
-
-
-/* =====================================================
+/* ====
    DELETE VIDEO (SECURE FIXED)
-===================================================== */
+==== */
 if (isset($_GET['delete_video'])) {
-
     $id = (int)$_GET['delete_video'];
-
     $stmt = $conn->prepare("
         SELECT video_path
         FROM course_videos
@@ -276,13 +227,10 @@ if (isset($_GET['delete_video'])) {
     ");
     $stmt->bind_param("i", $id);
     $stmt->execute();
-
     $old = $stmt->get_result()->fetch_assoc();
-
     if ($old && file_exists($old['video_path'])) {
         unlink($old['video_path']);
     }
-
     $stmt = $conn->prepare("
         DELETE FROM course_videos
         WHERE id = ?
@@ -290,15 +238,11 @@ if (isset($_GET['delete_video'])) {
     $stmt->bind_param("i", $id);
     $stmt->execute();
 }
-
-
-/* =====================================================
+/* ==
    VIEW VIDEO (SECURE FIXED)
-===================================================== */
+== */
 if (isset($_GET['view_video'])) {
-
     $id = (int)$_GET['view_video'];
-
     $stmt = $conn->prepare("
         SELECT v.*, c.title AS course_title
         FROM course_videos v
@@ -307,16 +251,12 @@ if (isset($_GET['view_video'])) {
         WHERE v.id = ?
           AND ct.teacher_id = ?
     ");
-
     $stmt->bind_param("ii", $id, $teacher_id);
     $stmt->execute();
-
     $video = $stmt->get_result()->fetch_assoc();
-
     if (!$video) {
         die("Video not found or access denied");
     }
-
     /* ENROLLMENT CHECK */
     $stmt = $conn->prepare("
         SELECT 1
@@ -325,36 +265,26 @@ if (isset($_GET['view_video'])) {
           AND course_id = ?
         LIMIT 1
     ");
-
     $stmt->bind_param("ii", $user_id, $video['course_id']);
     $stmt->execute();
-
     $isEnrolled = $stmt->get_result()->num_rows > 0;
-
-    if ($video['access_type'] === 'paid' && !$isEnrolled) {
+    if ($video['access_type'] = 'paid' && !$isEnrolled) {
         die("<h2>Access Denied ❌</h2><p>You must enroll to watch this video.</p>");
     }
-
     ?>
-
     <div style="background:#000;padding:20px;color:#fff;">
         <h2><?= htmlspecialchars($video['title']) ?></h2>
-
         <video width="100%" controls controlsList="nodownload" oncontextmenu="return false">
             <source src="<?= htmlspecialchars($video['video_path']) ?>" type="video/mp4">
         </video>
     </div>
-
     <script>
         document.addEventListener("contextmenu", e => e.preventDefault());
     </script>
-
 <?php exit; }
-
-
-/* =====================================================
-   FETCH VIDEOS (TEACHER ONLY)
-===================================================== */
+/* =
+   FETCH VIDEOS
+== */
 $videos = $conn->query("
     SELECT v.*, c.title AS course_title
     FROM course_videos v
@@ -363,25 +293,17 @@ $videos = $conn->query("
     WHERE ct.teacher_id = $teacher_id
     ORDER BY v.id DESC
 ");
-
-
-/* =====================================================
+/* ====
    ADD NOTE
-===================================================== */
+==== */
 if (isset($_POST['add_note'])) {
-
-    /* -------------------------
-       VERIFY TOKEN
-    ------------------------- */
     if (
         !isset($_POST['note_token']) ||
         !hash_equals($_SESSION['note_token'], $_POST['note_token'])
     ) {
         die("Invalid or duplicate submission.");
     }
-
     $course_id = (int)$_POST['course_id'];
-
     /* -------------------------
        VERIFY COURSE OWNERSHIP
     ------------------------- */
@@ -392,20 +314,15 @@ if (isset($_POST['add_note'])) {
         AND teacher_id = ?
         LIMIT 1
     ");
-
     $check->bind_param("ii", $course_id, $teacher_id);
     $check->execute();
-
-    if ($check->get_result()->num_rows == 0) {
+    if ($check->get_result()->num_rows = 0) {
         die("❌ Unauthorized course access");
     }
-
     $title       = trim($_POST['title'] ?? '');
     $content     = trim($_POST['content'] ?? '');
     $access_type = $_POST['access_type'] ?? 'free';
-
     $file_path = "";
-
     /* -------------------------
        FILE UPLOAD
     ------------------------- */
@@ -413,7 +330,6 @@ if (isset($_POST['add_note'])) {
         isset($_FILES['file']) &&
         !empty($_FILES['file']['name'])
     ) {
-
         $file_name = time() . "_" . basename($_FILES['file']['name']);
         $target = $note_dir . $file_name;
 
@@ -421,7 +337,6 @@ if (isset($_POST['add_note'])) {
             $file_path = $target;
         }
     }
-
     /* -------------------------
        INSERT NOTE
     ------------------------- */
@@ -437,7 +352,6 @@ if (isset($_POST['add_note'])) {
         )
         VALUES (?, ?, ?, ?, ?, ?)
     ");
-
     $stmt->bind_param(
         "isssis",
         $course_id,
@@ -447,22 +361,13 @@ if (isset($_POST['add_note'])) {
         $teacher_id,
         $file_path
     );
-
     if ($stmt->execute()) {
-
         /* Generate new token */
         $_SESSION['note_token'] = bin2hex(random_bytes(32));
-
         $_SESSION['success_message'] =
             "Note added successfully.";
-
-        /* IMPORTANT:
-           Redirect to same page
-           prevents resubmission on refresh
-        */
         header("Location: " . $_SERVER['REQUEST_URI']);
         exit;
-
     } else {
 
         $_SESSION['error_message'] =
@@ -472,29 +377,24 @@ if (isset($_POST['add_note'])) {
         exit;
     }
 }
-
-/* =====================================================
-   SUCCESS / ERROR MESSAGE
-===================================================== */
+/* ==
+   SUCCESS
+== */
 if (isset($_SESSION['success_message'])) {
     echo '<div class="alert alert-success">'
         . htmlspecialchars($_SESSION['success_message'])
         . '</div>';
-
     unset($_SESSION['success_message']);
 }
-
 if (isset($_SESSION['error_message'])) {
     echo '<div class="alert alert-danger">'
         . htmlspecialchars($_SESSION['error_message'])
         . '</div>';
-
     unset($_SESSION['error_message']);
 }
-
-/* =====================================================
+/* ==
    FETCH NOTES
-===================================================== */
+== */
 $notes = $conn->query("
     SELECT n.*, c.title AS course_title
     FROM notes n
@@ -503,37 +403,29 @@ $notes = $conn->query("
     WHERE ct.teacher_id = $teacher_id
     ORDER BY n.id DESC
 ");
-
-/* =====================================================
+/* =
    DELETE NOTE
-===================================================== */
-if (isset($_GET['delete_note'])) {
-
-    $id = (int)$_GET['delete_note'];
-
+== */
+if (isset($_POST['delete_note'])) {
+    $id = (int)$_POST['delete_note'];
     $stmt = $conn->prepare("
         DELETE n
         FROM notes n
-        JOIN course_teachers ct
-            ON ct.course_id = n.course_id
+        JOIN course_teachers ct ON ct.course_id = n.course_id
         WHERE n.id = ?
         AND ct.teacher_id = ?
     ");
-
     $stmt->bind_param("ii", $id, $teacher_id);
     $stmt->execute();
-
-    header("Location: " . strtok($_SERVER['REQUEST_URI'], '?'));
+    $_SESSION['success'] = "Note deleted successfully";
+    header("Location: " . $_SERVER['PHP_SELF']);
     exit;
 }
-
-/* =====================================================
+/* ==
    VIEW NOTE
-===================================================== */
+== */
 if (isset($_GET['view_note'])) {
-
     $note_id = (int)$_GET['view_note'];
-
     $stmt = $conn->prepare("
         SELECT n.*, c.title AS course_title
         FROM notes n
@@ -542,16 +434,12 @@ if (isset($_GET['view_note'])) {
         WHERE n.id = ?
         AND ct.teacher_id = ?
     ");
-
     $stmt->bind_param("ii", $note_id, $teacher_id);
     $stmt->execute();
-
     $note = $stmt->get_result()->fetch_assoc();
-
     if (!$note) {
         die("Note not found");
     }
-
     $stmt = $conn->prepare("
         SELECT 1
         FROM enrollments
@@ -559,23 +447,19 @@ if (isset($_GET['view_note'])) {
         AND course_id = ?
         LIMIT 1
     ");
-
     $stmt->bind_param("ii", $user_id, $note['course_id']);
     $stmt->execute();
-
     $isEnrolled = $stmt->get_result()->num_rows > 0;
-
     if (
-        $note['access_type'] === 'paid' &&
+        $note['access_type'] = 'paid' &&
         !$isEnrolled
     ) {
         die("Access Denied ❌");
     }
 }
-
-/* =====================================================
-   FETCH NOTES (TEACHER ONLY)
-===================================================== */
+/* ==
+   FETCH NOTES 
+== */
 $notes = $conn->query("
     SELECT n.*, c.title AS course_title
     FROM notes n
@@ -584,11 +468,9 @@ $notes = $conn->query("
     WHERE ct.teacher_id = $teacher_id
     ORDER BY n.id DESC
 ");
-
-
-/* =====================================================
+/* ==
    CREATE QUIZ (SECURE FIXED)
-===================================================== */
+== */
 if (isset($_POST['create_quiz'])) {
 
     $course_id = (int)$_POST['course_id'];
@@ -604,7 +486,7 @@ if (isset($_POST['create_quiz'])) {
     $check->bind_param("ii", $course_id, $teacher_id);
     $check->execute();
 
-    if ($check->get_result()->num_rows == 0) {
+    if ($check->get_result()->num_rows = 0) {
         die("❌ Unauthorized course access");
     }
 
@@ -627,9 +509,9 @@ if (isset($_POST['create_quiz'])) {
 }
 
 
-/* =====================================================
-   ADD QUESTION (SECURE FIXED)
-===================================================== */
+/* ====
+   ADD QUESTION 
+==== */
 if (isset($_POST['add_question'])) {
 
     $quiz_id = (int)$_POST['quiz_id'];
@@ -646,7 +528,7 @@ if (isset($_POST['add_question'])) {
     $check->bind_param("ii", $quiz_id, $teacher_id);
     $check->execute();
 
-    if ($check->get_result()->num_rows == 0) {
+    if ($check->get_result()->num_rows = 0) {
         die("❌ Unauthorized quiz access");
     }
 
@@ -675,9 +557,9 @@ if (isset($_POST['add_question'])) {
 }
 
 
-/* =====================================================
+/* ====
    QUIZ STATS (SAFE FIXED)
-===================================================== */
+==== */
 
 function fetchCount($conn, $sql, $teacher_id) {
     $stmt = $conn->prepare($sql);
@@ -736,9 +618,9 @@ $stmt->bind_param("i", $teacher_id);
 $stmt->execute();
 
 $average_score = $stmt->get_result()->fetch_assoc()['avg_score'] ?? 0;
-/* =====================================================
+/* ====
    STUDENT ACTIONS (SECURE FIXED)
-===================================================== */
+==== */
 if (isset($_POST['student_action'])) {
 
     $student_id = (int)$_POST['student_id'];
@@ -760,7 +642,7 @@ if (isset($_POST['student_action'])) {
 
     $userId = $student['user_id'];
 
-    if ($action === "activate") {
+    if ($action = "activate") {
 
         $stmt = $conn->prepare("UPDATE students SET status='active' WHERE id=?");
         $stmt->bind_param("i", $student_id);
@@ -771,7 +653,7 @@ if (isset($_POST['student_action'])) {
         $stmt->execute();
     }
 
-    if ($action === "suspend") {
+    if ($action = "suspend") {
 
         $stmt = $conn->prepare("UPDATE students SET status='suspended' WHERE id=?");
         $stmt->bind_param("i", $student_id);
@@ -782,7 +664,7 @@ if (isset($_POST['student_action'])) {
         $stmt->execute();
     }
 
-    if ($action === "reset_password") {
+    if ($action = "reset_password") {
 
         $newPass = password_hash("123456", PASSWORD_DEFAULT);
 
@@ -791,7 +673,7 @@ if (isset($_POST['student_action'])) {
         $stmt->execute();
     }
 
-    if ($action === "delete") {
+    if ($action = "delete") {
 
         $stmt = $conn->prepare("DELETE FROM enrollments WHERE user_id=?");
         $stmt->bind_param("i", $userId);
@@ -808,9 +690,9 @@ if (isset($_POST['student_action'])) {
 }
 
 
-/* =====================================================
+/* ====
    ENROLLMENT ACTIONS (SECURE FIXED)
-===================================================== */
+==== */
 if (isset($_POST['enroll_action'])) {
 
     $enroll_id = (int)$_POST['enroll_id'];
@@ -825,11 +707,11 @@ if (isset($_POST['enroll_action'])) {
     $check->bind_param("ii", $enroll_id, $teacher_id);
     $check->execute();
 
-    if ($check->get_result()->num_rows == 0) {
+    if ($check->get_result()->num_rows = 0) {
         die("Unauthorized enrollment action");
     }
 
-    if ($action === "approve") {
+    if ($action = "approve") {
 
         $stmt = $conn->prepare("
             UPDATE enrollments 
@@ -839,7 +721,7 @@ if (isset($_POST['enroll_action'])) {
         $stmt->bind_param("i", $enroll_id);
         $stmt->execute();
 
-    } elseif ($action === "reject") {
+    } elseif ($action = "reject") {
 
         $stmt = $conn->prepare("
             UPDATE enrollments 
@@ -849,7 +731,7 @@ if (isset($_POST['enroll_action'])) {
         $stmt->bind_param("i", $enroll_id);
         $stmt->execute();
 
-    } elseif ($action === "delete") {
+    } elseif ($action = "delete") {
 
         $stmt = $conn->prepare("
             DELETE FROM enrollments 
@@ -859,9 +741,9 @@ if (isset($_POST['enroll_action'])) {
         $stmt->execute();
     }
 }
-/* =====================================================
+/* ====
    FETCH STUDENTS (SAFE)
-===================================================== */
+==== */
 $stmt = $conn->prepare("
 SELECT DISTINCT s.*
 FROM students s
@@ -875,9 +757,9 @@ $stmt->execute();
 $students = $stmt->get_result();
 
 
-/* =====================================================
+/* ====
    FETCH ENROLLMENTS (SAFE)
-===================================================== */
+==== */
 $stmt = $conn->prepare("
 SELECT e.*, u.full_name, c.title
 FROM enrollments e
@@ -892,9 +774,9 @@ $stmt->execute();
 $enrollments = $stmt->get_result();
 
 
-/* =====================================================
+/* ====
    TOTAL STATS (SAFE FUNCTION)
-===================================================== */
+==== */
 function getCount($conn, $sql, $teacher_id) {
     $stmt = $conn->prepare($sql);
     $stmt->bind_param("i", $teacher_id);
@@ -937,9 +819,9 @@ WHERE ct.teacher_id = ?
 ", $teacher_id);
 
 
-/* =====================================================
+/* ====
    REVENUE
-===================================================== */
+==== */
 $stmt = $conn->prepare("
 SELECT COALESCE(SUM(p.amount),0) AS total_revenue
 FROM payments p
@@ -953,9 +835,9 @@ $stmt->execute();
 $revenue = $stmt->get_result()->fetch_assoc()['total_revenue'];
 
 
-/* =====================================================
+/* ====
    TOP COURSES
-===================================================== */
+==== */
 $top_courses = $conn->query("
 SELECT c.title, COUNT(e.id) AS students
 FROM courses c
@@ -968,9 +850,9 @@ LIMIT 5
 ");
 
 
-/* =====================================================
+/* ====
    COURSES LIST
-===================================================== */
+==== */
 $courses = $conn->query("
 SELECT c.id, c.title
 FROM courses c
@@ -1002,7 +884,7 @@ if (isset($_POST['add_announcement'])) {
     $check->bind_param("ii", $course_id, $teacher_id);
     $check->execute();
 
-    if ($check->get_result()->num_rows === 0) {
+    if ($check->get_result()->num_rows = 0) {
         die("Unauthorized course access");
     }
 
@@ -1063,9 +945,9 @@ $announcementCourses->execute();
 
 $announcementList = $announcementCourses->get_result();
 
-/* =====================================================
+/* ====
    PROFILE UPDATE (FIXED)
-===================================================== */
+==== */
 if (isset($_POST['update_profile'])) {
 
     $specialization = trim($_POST['specialization'] ?? '');
@@ -1479,7 +1361,7 @@ function editCourse(id,title,desc,price){
 }
 
 window.onclick = function(e){
-    if(e.target.id === 'modal'){
+    if(e.target.id = 'modal'){
         document.getElementById('modal').style.display = 'none';
     }
 };
@@ -1666,8 +1548,12 @@ while ($c = $courses->fetch_assoc()) {
 </td>
 
 <td>
-<a href="?view=<?php echo $n['id']; ?>" target="_blank">View</a> |
-<a href="?delete=<?php echo $n['id']; ?>" onclick="return confirm('Delete note?')">Delete</a>
+<form method="POST" action=""  onsubmit="return confirm('Delete note?');">
+    <input type="hidden" name="delete_note" value="<?php echo $n['id']; ?>">
+    <button type="submit" >
+        Delete
+    </button>
+</form>
 </td>
 </tr>
 <?php } ?>
@@ -2068,9 +1954,9 @@ Apply
 </div>
 
 
-<!-- =========================
+<!-- ==
    ENROLLMENT MANAGEMENT
-========================= -->
+== -->
 
 <div class="card">
 
@@ -2142,9 +2028,9 @@ Delete
 </div>
 
 
-<!-- =========================
+<!-- ==
    STYLING
-========================= -->
+== -->
 
 <style>
 
@@ -2255,9 +2141,9 @@ body{
 
 <h2>📊 Teacher Reports Dashboard</h2>
 
-<!-- =========================
+<!-- ==
    STATS
-========================= -->
+== -->
 
 <div class="grid">
 
@@ -2293,9 +2179,9 @@ body{
 
 </div>
 
-<!-- =========================
+<!-- ==
    TOP COURSES
-========================= -->
+== -->
 
 <h2 style="margin-top:30px;">🏆 Top Performing Courses</h2>
 
@@ -2328,9 +2214,9 @@ body{
 
 <h2>📢 Teacher Announcements</h2>
 
-<!-- =========================
+<!-- ==
    FORM
-========================= -->
+== -->
 <div class="box">
 
 <form method="POST">
@@ -2361,9 +2247,9 @@ body{
 
 </div>
 
-<!-- =========================
+<!-- ==
    TABLE
-========================= -->
+== -->
 <table>
 
 <tr>
@@ -2717,15 +2603,15 @@ function editCourse(id,title,desc,price){
 
 /* CLOSE MODAL */
 window.onclick = function(e){
-    if(e.target.id=="modal"){
+    if(e.target.id="modal"){
         document.getElementById("modal").style.display="none";
     }
 }
 
 
-/* =========================
+/* ==
    DEFAULT VIEW
-========================= */
+== */
 
 window.onload = function(){
 

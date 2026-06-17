@@ -2,17 +2,17 @@
 session_start();
 include "db.php";
 
-/* =========================
+/* ===
    USER
-========================= */
+=== */
 $user_id = $_SESSION['user_id'] ?? 0;
 
-/* =========================
+/* ===
    AJAX HANDLER (PROGRESS + REVIEW)
-========================= */
+=== */
 if (isset($_POST['action'])) {
 
-    /* ===== VIDEO PROGRESS ===== */
+    /* === VIDEO PROGRESS === */
     if ($_POST['action'] === 'save_progress') {
 
         $content_id = intval($_POST['content_id']);
@@ -34,7 +34,7 @@ if (isset($_POST['action'])) {
         exit;
     }
 
-    /* ===== REVIEW (RATING + COMMENT) ===== */
+    /* === REVIEW (RATING + COMMENT) === */
     if ($_POST['action'] === 'add_review') {
 
         $rating = intval($_POST['rating']);
@@ -52,18 +52,18 @@ if (isset($_POST['action'])) {
     }
 }
 
-/* =========================
+/* ===
    COURSE ID
-========================= */
+=== */
 if (!isset($_GET['id']) || empty($_GET['id'])) {
     die("Course not found");
 }
 
 $course_id = intval($_GET['id']);
 
-/* =========================
+/* ===
    COURSE
-========================= */
+=== */
 $course_query = mysqli_query($conn, "
     SELECT 
         c.*,
@@ -80,9 +80,9 @@ if (!$course_query || mysqli_num_rows($course_query) == 0) {
 
 $course = mysqli_fetch_assoc($course_query);
 
-/* =========================
+/* ===
    PROGRESS (REAL)
-========================= */
+=== */
 $progress_query = mysqli_query($conn, "
     SELECT IFNULL(AVG(watched_percentage),0) AS progress
     FROM video_progress vp
@@ -93,36 +93,36 @@ $progress_query = mysqli_query($conn, "
 
 $progress = round(mysqli_fetch_assoc($progress_query)['progress'] ?? 0);
 
-/* =========================
+/* ===
    NOTES
-========================= */
+=== */
 $notes = mysqli_query($conn, "
     SELECT * FROM notes
     WHERE course_id = $course_id
     ORDER BY id DESC
 ");
 
-/* =========================
+/* ===
    VIDEOS
-========================= */
+=== */
 $videos = mysqli_query($conn, "
     SELECT * FROM course_videos
     WHERE course_id = $course_id
     ORDER BY id ASC
 ");
 
-/* =========================
+/* ===
    QUIZZES
-========================= */
+=== */
 $quizzes = mysqli_query($conn, "
     SELECT * FROM quizzes
     WHERE course_id = $course_id
     ORDER BY id DESC
 ");
 
-/* =========================
+/* ===
    CONTENTS
-========================= */
+=== */
 $contents = mysqli_query($conn, "
     SELECT * FROM course_contents
     WHERE course_id = $course_id
@@ -264,9 +264,9 @@ textarea,select{width:100%;padding:8px;margin-top:10px}
 
 <script>
 
-/* =========================
+/* ===
    VIDEO TRACKING
-========================= */
+=== */
 document.querySelectorAll(".video").forEach(video => {
 
     let id = video.dataset.id;
@@ -289,9 +289,9 @@ document.querySelectorAll(".video").forEach(video => {
 
 });
 
-/* =========================
+/* ===
    SEND REVIEW
-========================= */
+=== */
 function sendReview() {
 
     let rating = document.getElementById("rating").value;

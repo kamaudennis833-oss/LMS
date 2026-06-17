@@ -1,18 +1,18 @@
 <?php
 include "db.php";
 
-/* =========================
+/* ===
    LOGIN CHECK
-========================= */
+=== */
 if(!isset($_SESSION['user_id'])){
     die("Please login first.");
 }
 
 $user_id = (int)$_SESSION['user_id'];
 
-/* =========================
+/* ===
    VERIFY TEACHER (USERS TABLE)
-========================= */
+=== */
 $stmt = $conn->prepare("
     SELECT id, role
     FROM users
@@ -35,9 +35,9 @@ if($user['role'] !== 'teacher'){
 
 $teacher_id = $user_id;
 
-/* =========================
+/* ===
    UPDATE COURSE (SECURE)
-========================= */
+=== */
 if(isset($_POST['update_course'])){
 
     $id = (int)$_POST['id'];
@@ -74,9 +74,9 @@ if(isset($_POST['update_course'])){
     exit;
 }
 
-/* =========================
+/* ===
    DELETE COURSE (SECURE)
-========================= */
+=== */
 if(isset($_GET['delete'])){
 
     $id = (int)$_GET['delete'];
@@ -105,9 +105,9 @@ if(isset($_GET['delete'])){
     exit;
 }
 
-/* =========================
+/* ===
    FETCH TEACHER COURSES (FIXED)
-========================= */
+=== */
 $stmt = $conn->prepare("
     SELECT
         c.*,
